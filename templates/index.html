@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NUST SEECS — Crime Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070a0f;
+    --surface: #0d1117;
+    --surface2: #131b24;
+    --surface3: #1a2535;
+    --border: #1e3050;
+    --accent: #00e5ff;
+    --accent2: #ff4444;
+    --accent3: #ffd700;
+    --text: #c8d8e8;
+    --text-dim: #5a7a9a;
+    --text-bright: #e8f4ff;
+    --success: #00ff9d;
+    --warning: #ffa500;
+    --grid: rgba(0,229,255,0.03);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--grid) 39px, var(--grid) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--grid) 39px, var(--grid) 40px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 30% 20%, rgba(0,100,200,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(0,229,255,0.05) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ─────────────────────────────────── */
+  header {
+    position: relative;
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,15,30,0.95) 0%, rgba(7,10,15,0.9) 100%);
+    backdrop-filter: blur(12px);
+    padding: 0 2rem;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 0 0.5rem;
+    border-bottom: 1px solid rgba(0,229,255,0.1);
+  }
+
+  .logo-block {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .badge {
+    width: 48px;
+    height: 52px;
+    position: relative;
+  }
+
+  .badge svg { width: 100%; height: 100%; }
+
+  .org-text h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,229,255,0.4);
+    line-height: 1;
+  }
+
+  .org-text p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .clock { color: var(--accent); letter-spacing: 2px; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    padding-top: 0.5rem;
+  }
+
+  .nav-tab {
+    padding: 0.6rem 1.5rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .nav-tab:hover { color: var(--text); }
+
+  .nav-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    text-shadow: 0 0 15px rgba(0,229,255,0.5);
+  }
+
+  /* ── MAIN LAYOUT ─────────────────────────────── */
+  .app { position: relative; z-index: 5; }
+
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── PANEL / CARD ───────────────────────────── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .panel-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface2);
+  }
+
+  .panel-header h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .panel-header .tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: var(--accent);
+    padding: 2px 8px;
+    letter-spacing: 2px;
+  }
+
+  .panel-body { padding: 1.5rem; }
+
+  /* ── GRID LAYOUTS ───────────────────────────── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+  /* ── FORM ELEMENTS ──────────────────────────── */
+  .form-group {
+    margin-bottom: 1.2rem;
+  }
+
+  label {
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-bright);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.95rem;
+    padding: 0.65rem 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    border-radius: 1px;
+    appearance: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(0,229,255,0.2), 0 0 15px rgba(0,229,255,0.05);
+  }
+
+  input::placeholder { color: var(--text-dim); }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath fill='%2300e5ff' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    padding-right: 2.5rem;
+    cursor: pointer;
+  }
+
+  /* ── BUTTONS ────────────────────────────────── */
+  .btn {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 3px;
+    font-size: 0.9rem;
+    padding: 0.7rem 2rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    display: inline-block;
+    text-align: center;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover {
+    background: #fff;
+    box-shadow: 0 0 25px rgba(0,229,255,0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-danger {
+    background: var(--accent2);
+    color: #fff;
+  }
+  .btn-danger:hover { background: #ff6666; }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-gold {
+    background: var(--accent3);
+    color: #000;
+  }
+  .btn-gold:hover { background: #ffe040; box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+
+  /* ── STEP INDICATOR ─────────────────────────── */
+  .step-indicator {
+    display: flex;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding: 1rem 1.5rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    position: relative;
+  }
+
+  .step:not(:last-child)::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    margin: 0 0.5rem;
+  }
+
+  .step.done:not(:last-child)::after { background: var(--accent); }
+
+  .step-num {
+    width: 28px; height: 28px;
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .step.active .step-num {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 10px rgba(0,229,255,0.2);
+  }
+
+  .step.done .step-num {
+    border-color: var(--success);
+    background: rgba(0,255,157,0.1);
+    color: var(--success);
+  }
+
+  .step-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .step.active .step-label { color: var(--text-bright); }
+  .step.done .step-label { color: var(--success); }
+
+  /* ── COUNT SELECTOR ─────────────────────────── */
+  .count-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .count-btn {
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .count-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .count-btn.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    box-shadow: 0 0 15px rgba(0,229,255,0.3);
+  }
+
+  /* ── SECTION DIVIDER ────────────────────────── */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* ── REPORT ─────────────────────────────────── */
+  .report-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.9;
+    padding: 2.5rem;
+    position: relative;
+  }
+
+  .report-wrap::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent), var(--accent3));
+  }
+
+  .report-header-block {
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .report-header-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 6px;
+    color: var(--text-bright);
+  }
+
+  .report-header-block p {
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    margin-top: 0.3rem;
+  }
+
+  .report-section {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border: 1px solid rgba(0,229,255,0.1);
+    background: rgba(0,229,255,0.02);
+  }
+
+  .report-section h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    color: var(--accent);
+    letter-spacing: 3px;
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(0,229,255,0.15);
+    padding-bottom: 0.4rem;
+  }
+
+  .report-row {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .report-key { color: var(--text-dim); min-width: 180px; }
+  .report-val { color: var(--text-bright); }
+
+  .report-id {
+    font-family: 'Share Tech Mono', monospace;
+    background: rgba(255,215,0,0.1);
+    border: 1px solid rgba(255,215,0,0.3);
+    color: var(--accent3);
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+  }
+
+  /* ── LOOKUP / RECORD ────────────────────────── */
+  .result-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin-top: 1rem;
+    position: relative;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+  }
+
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .result-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 3px;
+    color: var(--text-bright);
+  }
+
+  .result-id {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .badge-status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    border-radius: 1px;
+    text-transform: uppercase;
+  }
+
+  .status-arrested { background: rgba(255,68,68,0.15); border: 1px solid rgba(255,68,68,0.4); color: var(--accent2); }
+  .status-convicted { background: rgba(255,0,0,0.2); border: 1px solid rgba(255,0,0,0.5); color: #ff6666; }
+  .status-atlarge { background: rgba(255,165,0,0.15); border: 1px solid rgba(255,165,0,0.4); color: var(--warning); }
+  .status-released { background: rgba(0,255,157,0.1); border: 1px solid rgba(0,255,157,0.3); color: var(--success); }
+  .status-high { background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.3); color: var(--accent); }
+  .status-medium { background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.3); color: var(--accent3); }
+  .status-low { background: rgba(255,100,100,0.1); border: 1px solid rgba(255,100,100,0.3); color: #ff8888; }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .info-item { display: flex; flex-direction: column; gap: 2px; }
+  .info-label { font-family: 'Share Tech Mono', monospace; font-size: 0.6rem; letter-spacing: 2px; color: var(--text-dim); }
+  .info-val { font-size: 0.95rem; color: var(--text-bright); font-weight: 500; }
+
+  /* ── ALERT / NOTIFICATION ───────────────────── */
+  .alert {
+    padding: 0.75rem 1rem;
+    border: 1px solid;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .alert-warn { border-color: rgba(255,165,0,0.4); background: rgba(255,165,0,0.08); color: var(--warning); }
+  .alert-error { border-color: rgba(255,68,68,0.4); background: rgba(255,68,68,0.08); color: var(--accent2); }
+  .alert-success { border-color: rgba(0,255,157,0.3); background: rgba(0,255,157,0.07); color: var(--success); }
+  .alert-info { border-color: rgba(0,229,255,0.3); background: rgba(0,229,255,0.06); color: var(--accent); }
+
+  /* ── CRIMINAL RECORD SPECIFIC ───────────────── */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+    margin-top: 1rem;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px; top: 0; bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 1.2rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1rem;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -1.65rem; top: 1rem;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+  }
+
+  .timeline-date {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 0.4rem;
+  }
+
+  .timeline-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 2px;
+    color: var(--text-bright);
+    margin-bottom: 0.4rem;
+  }
+
+  /* ── EVIDENCE ID TAG ───────────────────────── */
+  .evidence-id-display {
+    background: var(--surface3);
+    border: 1px solid var(--accent3);
+    padding: 0.6rem 1rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent3);
+    letter-spacing: 3px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+
+  /* ── SCROLLBAR ──────────────────────────────── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* ── PRINT ──────────────────────────────────── */
+  @media print {
+    body { background: white; color: black; }
+    header, .nav-tabs, .btn { display: none; }
+    .report-wrap { background: white; color: black; border: none; }
+  }
+
+  /* ── RESPONSIVE ─────────────────────────────── */
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .info-grid { grid-template-columns: 1fr; }
+    .step-label { display: none; }
+    .container { padding: 1rem; }
+  }
+
+  .separator-mini {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.2rem 0;
+  }
+
+  .sub-entity-block {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .sub-entity-block h4 {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 2px;
+    color: var(--accent);
+    font-size: 0.85rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .flex-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .flex-1 { flex: 1; min-width: 180px; }
+
+  .text-muted { color: var(--text-dim); font-size: 0.82rem; }
+  .text-accent { color: var(--accent); }
+  .text-danger { color: var(--accent2); }
+  .text-gold { color: var(--accent3); }
+  .text-success { color: var(--success); }
+
+  .mt-1 { margin-top: 0.5rem; }
+  .mt-2 { margin-top: 1rem; }
+  .mt-3 { margin-top: 1.5rem; }
+  .mb-1 { margin-bottom: 0.5rem; }
+  .mb-2 { margin-bottom: 1rem; }
+
+  .full-width { width: 100%; }
+
+  .read-only-field {
+    background: var(--surface3);
+    border: 1px dashed rgba(255,215,0,0.3);
+    color: var(--accent3);
+    padding: 0.65rem 1rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    width: 100%;
+  }
+
+  .count-question {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .count-question h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    color: var(--text-bright);
+    margin-bottom: 0.3rem;
+  }
+
+  .count-question p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-bottom: 1rem;
+  }
+
+  .nav-btn-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .lookup-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .lookup-tab {
+    padding: 0.6rem 1.2rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .lookup-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .lookup-tab:hover { color: var(--text); }
+
+  .scan-line {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0.3rem 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo-block">
+      <div class="badge">
+        <svg viewBox="0 0 48 52" xmlns="http://www.w3.org/2000/svg">
+          <path d="M24 2L44 12V30C44 40 34 48 24 50C14 48 4 40 4 30V12L24 2Z" fill="none" stroke="#00e5ff" stroke-width="1.5"/>
+          <path d="M24 8L38 16V30C38 38 31 44 24 46C17 44 10 38 10 30V16L24 8Z" fill="rgba(0,229,255,0.05)" stroke="#00e5ff" stroke-width="0.8"/>
+          <text x="24" y="32" text-anchor="middle" fill="#00e5ff" font-family="Bebas Neue" font-size="14" letter-spacing="1">CMS</text>
+        </svg>
+      </div>
+      <div class="org-text">
+        <h1>CRIME MANAGEMENT SYSTEM</h1>
+        <p>NUST SEECS &nbsp;|&nbsp; CS-220 Database Systems &nbsp;|&nbsp; Spring 2026</p>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot"></div>
+      <span>SYSTEM ONLINE</span>
+      <span id="cases-counter" style="color:var(--text-dim);font-size:0.7rem;letter-spacing:1px;"></span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchPage('new-case')">⊕ FILE NEW CASE</div>
+    <div class="nav-tab" onclick="switchPage('lookup')">⊗ PERSON LOOKUP</div>
+    <div class="nav-tab" onclick="switchPage('criminal-record')">◈ CRIMINAL RECORD</div>
+  </div>
+</header>
+
+<div class="app">
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 1 — FILE NEW CASE
+═══════════════════════════════════════════════ -->
+<div id="page-new-case" class="page active">
+<div class="container">
+
+  <!-- Step Indicator -->
+  <div class="step-indicator" id="step-indicator">
+    <div class="step active" id="step-1" onclick="goStep(1)" style="cursor:pointer;">
+      <div class="step-num">01</div>
+      <span class="step-label">FIR &amp; Crime</span>
+    </div>
+    <div class="step" id="step-2" onclick="goStep(2)" style="cursor:pointer;">
+      <div class="step-num">02</div>
+      <span class="step-label">Victims</span>
+    </div>
+    <div class="step" id="step-3" onclick="goStep(3)" style="cursor:pointer;">
+      <div class="step-num">03</div>
+      <span class="step-label">Witnesses</span>
+    </div>
+    <div class="step" id="step-4" onclick="goStep(4)" style="cursor:pointer;">
+      <div class="step-num">04</div>
+      <span class="step-label">Suspects</span>
+    </div>
+    <div class="step" id="step-5" onclick="goStep(5)" style="cursor:pointer;">
+      <div class="step-num">05</div>
+      <span class="step-label">Evidence</span>
+    </div>
+    <div class="step" id="step-6" onclick="goStep(6)" style="cursor:pointer;">
+      <div class="step-num">06</div>
+      <span class="step-label">Arrest &amp; Trial</span>
+    </div>
+    <div class="step" id="step-7" onclick="goStep(7)" style="cursor:pointer;">
+      <div class="step-num">07</div>
+      <span class="step-label">Report</span>
+    </div>
+  </div>
+
+  <!-- STEP 1: FIR & Crime Details -->
+  <div id="step-content-1" class="step-content">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>First Information Report</h2>
+        <span class="tag">STEP 01</span>
+      </div>
+      <div class="panel-body">
+        <div class="section-title">FIR DETAILS</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>FIR ID</label>
+            <div class="read-only-field" id="display-fir-id">AUTO-GENERATED</div>
+          </div>
+          <div class="form-group">
+            <label>Date Filed</label>
+            <input type="datetime-local" id="fir-date" required>
+          </div>
+          <div class="form-group">
+            <label>Officer ID</label>
+            <input type="number" id="fir-officer" placeholder="e.g. 101" required>
+          </div>
+          <div class="form-group">
+            <label>FIR Status</label>
+            <select id="fir-status">
+              <option value="Registered">Registered</option>
+              <option value="Under Investigation">Under Investigation</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column: span 2;">
+            <label>FIR Description / Complainant's Account</label>
+            <textarea id="fir-desc" placeholder="Detailed account of the complaint..."></textarea>
+          </div>
+        </div>
+
+        <hr class="separator-mini">
+        <div class="section-title">CRIME DETAILS</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Crime ID</label>
+            <div class="read-only-field" id="display-crime-id">AUTO-GENERATED</div>
+          </div>
+          <div class="form-group">
+            <label>Crime Type</label>
+            <select id="crime-type">
+              <option value="">-- Select Type --</option>
+              <option>Robbery</option>
+              <option>Murder</option>
+              <option>Fraud</option>
+              <option>Assault</option>
+              <option>Theft</option>
+              <option>Cyber Crime</option>
+              <option>Burglary</option>
+              <option>Kidnapping</option>
+              <option>Drug Trafficking</option>
+              <option>Snatching</option>
+              <option>Harassment</option>
+              <option>Arson</option>
+              <option>Forgery</option>
+              <option>Extortion</option>
+              <option>Smuggling</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date Occurred</label>
+            <input type="date" id="crime-date" required>
+          </div>
+          <div class="form-group">
+            <label>Time of Occurrence</label>
+            <input type="time" id="crime-time">
+          </div>
+          <div class="form-group">
+            <label>Location / Area</label>
+            <input type="text" id="crime-location" placeholder="e.g. Street 14, Sector F-7">
+          </div>
+          <div class="form-group">
+            <label>City</label>
+            <select id="crime-city">
+              <option value="">-- Select City --</option>
+              <option>Islamabad</option><option>Rawalpindi</option><option>Lahore</option>
+              <option>Karachi</option><option>Peshawar</option><option>Quetta</option>
+              <option>Multan</option><option>Faisalabad</option><option>Hyderabad</option>
+              <option>Sialkot</option><option>Gujranwala</option><option>Bahawalpur</option>
+              <option>Sukkur</option><option>Abbottabad</option><option>Mardan</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column: span 2;">
+            <label>Case ID</label>
+            <div class="read-only-field" id="display-case-id">AUTO-GENERATED</div>
+          </div>
+          <div class="form-group" style="grid-column: span 2;">
+            <label>Crime Description</label>
+            <textarea id="crime-desc" placeholder="Detailed description of the crime incident..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Case Status</label>
+            <select id="case-status">
+              <option value="Open">Open</option>
+              <option value="Under Investigation">Under Investigation</option>
+              <option value="Closed">Closed</option>
+              <option value="Cold">Cold</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date Opened</label>
+            <input type="date" id="case-date-opened">
+          </div>
+        </div>
+
+        <div class="nav-btn-row">
+          <span class="text-muted">Fill all required fields to continue</span>
+          <button class="btn btn-primary" onclick="goStep(2)">NEXT: VICTIMS →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Victims -->
+  <div id="step-content-2" class="step-content" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Victim Information</h2>
+        <span class="tag">STEP 02</span>
+      </div>
+      <div class="panel-body">
+        <div class="count-question">
+          <h3>HOW MANY VICTIMS ARE INVOLVED?</h3>
+          <p>SELECT COUNT (0 = NO VICTIMS IDENTIFIED)</p>
+          <div class="count-grid" id="victim-count-grid">
+            <!-- 0–7 generated by JS -->
+          </div>
+        </div>
+        <div id="victim-forms"></div>
+        <div class="nav-btn-row">
+          <button class="btn btn-ghost" onclick="goStep(1)">← BACK</button>
+          <button class="btn btn-primary" onclick="goStep(3)">NEXT: WITNESSES →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Witnesses -->
+  <div id="step-content-3" class="step-content" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Witness Information</h2>
+        <span class="tag">STEP 03</span>
+      </div>
+      <div class="panel-body">
+        <div class="count-question">
+          <h3>HOW MANY WITNESSES ARE IDENTIFIED?</h3>
+          <p>SELECT COUNT (0 = NO WITNESSES)</p>
+          <div class="count-grid" id="witness-count-grid"></div>
+        </div>
+        <div id="witness-forms"></div>
+        <div class="nav-btn-row">
+          <button class="btn btn-ghost" onclick="goStep(2)">← BACK</button>
+          <button class="btn btn-primary" onclick="goStep(4)">NEXT: SUSPECTS →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: Suspects -->
+  <div id="step-content-4" class="step-content" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Suspect Information</h2>
+        <span class="tag">STEP 04</span>
+      </div>
+      <div class="panel-body">
+        <div class="count-question">
+          <h3>HOW MANY SUSPECTS ARE IDENTIFIED?</h3>
+          <p>SELECT COUNT (0 = NO SUSPECTS IDENTIFIED)</p>
+          <div class="count-grid" id="suspect-count-grid"></div>
+        </div>
+        <div id="suspect-forms"></div>
+        <div class="nav-btn-row">
+          <button class="btn btn-ghost" onclick="goStep(3)">← BACK</button>
+          <button class="btn btn-primary" onclick="goStep(5)">NEXT: EVIDENCE →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5: Evidence -->
+  <div id="step-content-5" class="step-content" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Evidence Collection</h2>
+        <span class="tag">STEP 05</span>
+      </div>
+      <div class="panel-body">
+        <div class="count-question">
+          <h3>HOW MANY EVIDENCE ITEMS ARE COLLECTED?</h3>
+          <p>SELECT COUNT — EVIDENCE IDs ARE AUTO-GENERATED</p>
+          <div class="count-grid" id="evidence-count-grid"></div>
+        </div>
+        <div id="evidence-forms"></div>
+        <div class="nav-btn-row">
+          <button class="btn btn-ghost" onclick="goStep(4)">← BACK</button>
+          <button class="btn btn-primary" onclick="goStep(6)">NEXT: ARREST &amp; TRIAL →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 6: Arrest & Trial -->
+  <div id="step-content-6" class="step-content" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Arrest &amp; Trial Details</h2>
+        <span class="tag">STEP 06</span>
+      </div>
+      <div class="panel-body">
+
+        <div class="alert alert-warn">
+          ⚠ LEGAL CONSTRAINT: Trial cannot occur before an arrest is made. Arrest must be recorded before proceeding to trial.
+        </div>
+
+        <div class="section-title">ARREST RECORD</div>
+        <div id="arrest-section">
+          <div class="alert alert-info" id="arrest-notice">No suspects were added. Arrest section is not applicable.</div>
+        </div>
+
+        <hr class="separator-mini">
+        <div class="section-title">TRIAL DETAILS</div>
+        <div id="trial-section">
+          <div class="alert alert-info" id="trial-notice">Arrest must be recorded before a trial can be entered.</div>
+        </div>
+
+        <div class="nav-btn-row">
+          <button class="btn btn-ghost" onclick="goStep(5)">← BACK</button>
+          <button class="btn btn-gold" onclick="generateReport()">◈ GENERATE INVESTIGATION REPORT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 7: Report -->
+  <div id="step-content-7" class="step-content" style="display:none;">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Investigation Report</h2>
+        <span class="tag">STEP 07 — FINAL</span>
+      </div>
+      <div class="panel-body">
+        <div class="report-wrap" id="report-output"></div>
+        <div class="nav-btn-row">
+          <button class="btn btn-ghost" onclick="goStep(6)">← EDIT</button>
+          <button class="btn btn-gold" onclick="window.print()">⊕ PRINT / EXPORT</button>
+          <button class="btn btn-primary" id="save-db-btn" onclick="saveToDatabase()">💾 SAVE TO DATABASE</button>
+          <button class="btn btn-ghost" onclick="startNewCase()">◈ FILE NEW CASE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 2 — PERSON LOOKUP
+═══════════════════════════════════════════════ -->
+<div id="page-lookup" class="page">
+<div class="container">
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Person Lookup</h2>
+      <span class="tag">SEARCH MODULE</span>
+    </div>
+    <div class="panel-body">
+      <div class="lookup-tabs">
+        <div class="lookup-tab active" onclick="setLookupTab('victim')">VICTIM</div>
+        <div class="lookup-tab" onclick="setLookupTab('witness')">WITNESS</div>
+        <div class="lookup-tab" onclick="setLookupTab('suspect')">SUSPECT</div>
+      </div>
+
+      <div id="lookup-victim" class="lookup-pane">
+        <div class="grid-2" style="align-items:flex-end;">
+          <div class="form-group" style="margin:0;">
+            <label>Victim ID</label>
+            <input type="number" id="victim-lookup-id" placeholder="Enter Victim ID (e.g. 501)">
+          </div>
+          <button class="btn btn-primary full-width" onclick="lookupPerson('victim')">⊕ SEARCH VICTIM</button>
+        </div>
+      </div>
+
+      <div id="lookup-witness" class="lookup-pane" style="display:none;">
+        <div class="grid-2" style="align-items:flex-end;">
+          <div class="form-group" style="margin:0;">
+            <label>Witness ID</label>
+            <input type="number" id="witness-lookup-id" placeholder="Enter Witness ID (e.g. 601)">
+          </div>
+          <button class="btn btn-primary full-width" onclick="lookupPerson('witness')">⊕ SEARCH WITNESS</button>
+        </div>
+      </div>
+
+      <div id="lookup-suspect" class="lookup-pane" style="display:none;">
+        <div class="grid-2" style="align-items:flex-end;">
+          <div class="form-group" style="margin:0;">
+            <label>Suspect ID</label>
+            <input type="number" id="suspect-lookup-id" placeholder="Enter Suspect ID (e.g. 701)">
+          </div>
+          <button class="btn btn-primary full-width" onclick="lookupPerson('suspect')">⊕ SEARCH SUSPECT</button>
+        </div>
+      </div>
+
+      <div id="lookup-result"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     PAGE 3 — CRIMINAL RECORD
+═══════════════════════════════════════════════ -->
+<div id="page-criminal-record" class="page">
+<div class="container">
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Criminal Record Search</h2>
+      <span class="tag">RECORDS MODULE</span>
+    </div>
+    <div class="panel-body">
+      <div class="alert alert-warn">
+        ⚠ LEGAL CONSTRAINT: Criminal records are only generated after a formal trial. Trial cannot occur without a prior arrest.
+      </div>
+
+      <div class="grid-2" style="align-items:flex-end; margin-bottom: 1.5rem;">
+        <div class="form-group" style="margin:0;">
+          <label>Suspect ID</label>
+          <input type="number" id="record-suspect-id" placeholder="Enter Suspect ID (e.g. 701)">
+        </div>
+        <button class="btn btn-danger full-width" onclick="lookupCriminalRecord()">◈ RETRIEVE CRIMINAL RECORD</button>
+      </div>
+
+      <div id="criminal-record-result"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- end .app -->
+
+<script>
+// ── SAMPLE DATA ──────────────────────────────────────────────────────────────
+const DB = {
+  victims: {
+    501: {name:'Ayesha Khan', dob:'1995-05-10', cnic:'61101-1111111-1', gender:'Female', caseId:401},
+    502: {name:'Sara Ali', dob:'1998-07-12', cnic:'61101-2222222-2', gender:'Female', caseId:402},
+    503: {name:'Ahmed Raza', dob:'1990-02-15', cnic:'61101-3333333-3', gender:'Male', caseId:403},
+    504: {name:'Bilal Khan', dob:'1985-09-20', cnic:'61101-4444444-4', gender:'Male', caseId:404},
+    505: {name:'Zara Sheikh', dob:'1993-03-25', cnic:'61101-5555555-5', gender:'Female', caseId:405},
+    506: {name:'Usman Ali', dob:'1988-11-11', cnic:'61101-6666666-6', gender:'Male', caseId:406},
+    507: {name:'Hina Malik', dob:'1992-08-08', cnic:'61101-7777777-7', gender:'Female', caseId:407},
+    508: {name:'Omar Farooq', dob:'1991-06-06', cnic:'61101-8888888-8', gender:'Male', caseId:408},
+    509: {name:'Fatima Noor', dob:'1997-01-01', cnic:'61101-9999999-9', gender:'Female', caseId:409},
+    510: {name:'Hamza Butt', dob:'1994-04-04', cnic:'61101-1010101-0', gender:'Male', caseId:410},
+  },
+  witnesses: {
+    601: {name:'Imran Khan', dob:'1980-01-01', cnic:'61101-1717171-1', gender:'Male', credibility:'High', caseId:401},
+    602: {name:'Noman Ali', dob:'1982-02-02', cnic:'61101-1818181-2', gender:'Male', credibility:'Medium', caseId:402},
+    603: {name:'Sana Raza', dob:'1990-03-03', cnic:'61101-1919191-3', gender:'Female', credibility:'Low', caseId:403},
+    604: {name:'Hassan Sheikh', dob:'1985-04-04', cnic:'61101-2020202-4', gender:'Male', credibility:'High', caseId:404},
+    605: {name:'Areeba Khan', dob:'1995-05-05', cnic:'61101-2121212-5', gender:'Female', credibility:'Medium', caseId:405},
+    606: {name:'Tariq Mehmood', dob:'1978-06-06', cnic:'61101-2323232-6', gender:'Male', credibility:'Low', caseId:406},
+    607: {name:'Zainab Ali', dob:'1993-07-07', cnic:'61101-2424242-7', gender:'Female', credibility:'High', caseId:407},
+    608: {name:'Bilal Ahmed', dob:'1987-08-08', cnic:'61101-2525252-8', gender:'Male', credibility:'Medium', caseId:408},
+    609: {name:'Farah Noor', dob:'1991-09-09', cnic:'61101-2626262-9', gender:'Female', credibility:'Low', caseId:409},
+    610: {name:'Omar Khan', dob:'1989-10-10', cnic:'61101-2727272-0', gender:'Male', credibility:'High', caseId:410},
+  },
+  suspects: {
+    701: {name:'Ali Raza', dob:'1985-01-01', cnic:'61101-3330000-1', gender:'Male', status:'Arrested'},
+    702: {name:'Ahmed Khan', dob:'1987-02-02', cnic:'61101-3330000-2', gender:'Male', status:'At Large'},
+    703: {name:'Usman Ali', dob:'1990-03-03', cnic:'61101-3330000-3', gender:'Male', status:'Convicted'},
+    704: {name:'Bilal Sheikh', dob:'1988-04-04', cnic:'61101-3330000-4', gender:'Male', status:'Released'},
+    705: {name:'Zain Malik', dob:'1992-05-05', cnic:'61101-3330000-5', gender:'Male', status:'Arrested'},
+    706: {name:'Hassan Raza', dob:'1986-06-06', cnic:'61101-3330000-6', gender:'Male', status:'Convicted'},
+    707: {name:'Omar Farooq', dob:'1991-07-07', cnic:'61101-3330000-7', gender:'Male', status:'At Large'},
+    708: {name:'Tariq Mehmood', dob:'1984-08-08', cnic:'61101-3330000-8', gender:'Male', status:'Arrested'},
+    709: {name:'Saad Iqbal', dob:'1989-09-09', cnic:'61101-3330000-9', gender:'Male', status:'Released'},
+    710: {name:'Imran Khan', dob:'1983-10-10', cnic:'61101-3330001-0', gender:'Male', status:'Convicted'},
+  },
+  arrests: {
+    701: {arrestId:801, arrestOn:'2026-01-02 09:00', location:'Street 1', city:'Islamabad', officerId:101, caseId:401},
+    703: {arrestId:803, arrestOn:'2026-01-04 11:00', location:'House', city:'Lahore', officerId:103, caseId:403},
+    705: {arrestId:805, arrestOn:'2026-01-06 14:00', location:'Market', city:'Peshawar', officerId:105, caseId:405},
+    706: {arrestId:806, arrestOn:'2026-01-07 10:00', location:'Online', city:'Quetta', officerId:106, caseId:406},
+    708: {arrestId:808, arrestOn:'2026-01-09 08:00', location:'Street', city:'Faisalabad', officerId:108, caseId:408},
+    710: {arrestId:810, arrestOn:'2026-01-11 16:00', location:'Road', city:'Sialkot', officerId:110, caseId:410},
+  },
+  trials: {
+    701: {trialId:901, court:'Supreme Court', judge:'Justice A. Hameed', hearingDate:'2026-02-01', verdict:'Guilty', sentence:'5 years imprisonment', recordId:1001},
+    703: {trialId:903, court:'Session Court', judge:'Justice C. Ali', hearingDate:'2026-02-03', verdict:'Guilty', sentence:'Life imprisonment', recordId:1002},
+    705: {trialId:905, court:'Session Court', judge:'Justice E. Baig', hearingDate:'2026-02-05', verdict:'Pending', sentence:'—', recordId:null},
+    706: {trialId:906, court:'Supreme Court', judge:'Justice F. Mirza', hearingDate:'2026-02-06', verdict:'Guilty', sentence:'10 years imprisonment', recordId:1003},
+    708: {trialId:908, court:'Session Court', judge:'Justice H. Shah', hearingDate:'2026-02-08', verdict:'Guilty', sentence:'7 years imprisonment', recordId:1004},
+    710: {trialId:910, court:'High Court', judge:'Justice J. Qureshi', hearingDate:'2026-02-10', verdict:'Pending', sentence:'—', recordId:null},
+  }
+};
+
+// ── CLOCK ───────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toTimeString().split(' ')[0];
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Set today's date defaults
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('case-date-opened').value = today;
+const nowDT = new Date().toISOString().slice(0,16);
+document.getElementById('fir-date').value = nowDT;
+document.getElementById('crime-date').value = today;
+
+// ── AUTO IDs ─────────────────────────────────────────────────────────────────
+let autoIds = { fir: 216, crime: 316, case: 416, evidence: 10016, victim: 516, witness: 616, suspect: 716, arrest: 816, trial: 916, record: 1016 };
+
+document.getElementById('display-fir-id').textContent = 'FIR-' + autoIds.fir;
+document.getElementById('display-crime-id').textContent = 'CRM-' + autoIds.crime;
+document.getElementById('display-case-id').textContent = 'CSE-' + autoIds.case;
+
+// ── PAGE NAVIGATION ──────────────────────────────────────────────────────────
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const idx = ['new-case','lookup','criminal-record'].indexOf(page);
+  document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+}
+
+// ── STEP NAVIGATION ──────────────────────────────────────────────────────────
+let currentStep = 1;
+const totalSteps = 7;
+
+function goStep(n) {
+  if (n > 1 && currentStep === 1) {
+    if (!document.getElementById('crime-type').value) {
+      alert('Please select a Crime Type');
+      return;
+    }
+  }
+  document.querySelectorAll('.step-content').forEach(el => el.style.display = 'none');
+  document.getElementById('step-content-' + n).style.display = 'block';
+
+  for (let i = 1; i <= totalSteps; i++) {
+    const el = document.getElementById('step-' + i);
+    el.classList.remove('active', 'done');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+  }
+
+  if (n === 6) populateArrestTrialSection();
+
+  currentStep = n;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ── COUNT GRIDS ──────────────────────────────────────────────────────────────
+function buildCountGrid(containerId, entityType, maxVal=7) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  for (let i = 0; i <= maxVal; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'count-btn' + (i === 0 ? ' selected' : '');
+    btn.textContent = i;
+    btn.onclick = () => selectCount(containerId, entityType, i);
+    container.appendChild(btn);
+  }
+}
+
+function selectCount(gridId, entityType, count) {
+  document.querySelectorAll(`#${gridId} .count-btn`).forEach((b,i) => {
+    b.classList.toggle('selected', i === count);
+  });
+  renderEntityForms(entityType, count);
+}
+
+buildCountGrid('victim-count-grid', 'victim');
+buildCountGrid('witness-count-grid', 'witness');
+buildCountGrid('suspect-count-grid', 'suspect');
+buildCountGrid('evidence-count-grid', 'evidence');
+
+// ── ENTITY FORMS ─────────────────────────────────────────────────────────────
+function renderEntityForms(type, count) {
+  const container = document.getElementById(type + '-forms');
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const id = autoIds[type] + i;
+    container.appendChild(buildEntityForm(type, i + 1, id));
+  }
+}
+
+function buildEntityForm(type, num, id) {
+  const block = document.createElement('div');
+  block.className = 'sub-entity-block';
+
+  const labels = {victim:'VICTIM', witness:'WITNESS', suspect:'SUSPECT', evidence:'EVIDENCE ITEM'};
+
+  if (type === 'evidence') {
+    block.innerHTML = `
+      <h4>${labels[type]} #${num}</h4>
+      <div class="evidence-id-display">
+        <span>◈ AUTO-GENERATED ID:</span>
+        <span>EVD-${id}</span>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Evidence Type</label>
+          <select id="evd-${num}-type">
+            <option>Physical</option>
+            <option>Digital</option>
+            <option>Forensic</option>
+            <option>Document</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date Collected</label>
+          <input type="date" id="evd-${num}-date" value="${today}">
+        </div>
+        <div class="form-group">
+          <label>Collection Location</label>
+          <input type="text" id="evd-${num}-loc" placeholder="Where was it collected">
+        </div>
+        <div class="form-group">
+          <label>Collecting Officer ID</label>
+          <input type="number" id="evd-${num}-officer" placeholder="Officer ID">
+        </div>
+        <div class="form-group" style="grid-column:span 2;">
+          <label>Description</label>
+          <textarea id="evd-${num}-desc" style="min-height:60px;" placeholder="Describe the evidence item..."></textarea>
+        </div>
+      </div>`;
+    return block;
+  }
+
+  const credField = type === 'witness' ? `
+    <div class="form-group">
+      <label>Credibility Rating</label>
+      <select id="${type}-${num}-cred">
+        <option>High</option><option>Medium</option><option>Low</option>
+      </select>
+    </div>` : '';
+
+  const statusField = type === 'suspect' ? `
+    <div class="form-group">
+      <label>Suspect Status</label>
+      <select id="${type}-${num}-status">
+        <option>At Large</option><option>Arrested</option><option>Released</option><option>Convicted</option>
+      </select>
+    </div>` : '';
+
+  block.innerHTML = `
+    <h4>${labels[type]} #${num} &nbsp;<span style="font-family:'Share Tech Mono',monospace;font-size:0.65rem;color:var(--text-dim)">ID: ${type.charAt(0).toUpperCase()}${type.slice(1,3).toUpperCase()}-${id}</span></h4>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>First Name</label>
+        <input type="text" id="${type}-${num}-fn" placeholder="First Name">
+      </div>
+      <div class="form-group">
+        <label>Last Name</label>
+        <input type="text" id="${type}-${num}-ln" placeholder="Last Name">
+      </div>
+      <div class="form-group">
+        <label>Date of Birth</label>
+        <input type="date" id="${type}-${num}-dob">
+      </div>
+      <div class="form-group">
+        <label>CNIC</label>
+        <input type="text" id="${type}-${num}-cnic" placeholder="XXXXX-XXXXXXX-X">
+      </div>
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="${type}-${num}-gender">
+          <option>Male</option><option>Female</option><option>Other</option>
+        </select>
+      </div>
+      ${credField}
+      ${statusField}
+    </div>`;
+
+  return block;
+}
+
+// ── ARREST & TRIAL SECTION ───────────────────────────────────────────────────
+function populateArrestTrialSection() {
+  const suspectCount = document.querySelectorAll('#suspect-count-grid .count-btn.selected')[0]?.textContent;
+  const count = parseInt(suspectCount || '0');
+
+  const arrestSec = document.getElementById('arrest-section');
+  const trialSec = document.getElementById('trial-section');
+
+  if (count === 0) {
+    arrestSec.innerHTML = '<div class="alert alert-info">No suspects were added. Arrest section is not applicable.</div>';
+    trialSec.innerHTML = '<div class="alert alert-info">No arrest records. Trial section is not applicable.</div>';
+    return;
+  }
+
+  let arrestHTML = '<div class="alert alert-info" style="margin-bottom:1rem;">Complete arrest details for each suspect. Only arrested suspects can proceed to trial.</div>';
+  for (let i = 1; i <= count; i++) {
+    const fn = document.getElementById(`suspect-${i}-fn`)?.value || `Suspect #${i}`;
+    const ln = document.getElementById(`suspect-${i}-ln`)?.value || '';
+    arrestHTML += `
+      <div class="sub-entity-block">
+        <h4>ARREST RECORD — ${fn} ${ln}</h4>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Arrest Date &amp; Time</label>
+            <input type="datetime-local" id="arr-${i}-date">
+          </div>
+          <div class="form-group">
+            <label>Arresting Officer ID</label>
+            <input type="number" id="arr-${i}-officer" placeholder="Officer ID">
+          </div>
+          <div class="form-group">
+            <label>Arrest Location</label>
+            <input type="text" id="arr-${i}-loc" placeholder="Location of arrest">
+          </div>
+          <div class="form-group">
+            <label>City</label>
+            <input type="text" id="arr-${i}-city" placeholder="City">
+          </div>
+          <div class="form-group">
+            <label>Was Arrest Made?</label>
+            <select id="arr-${i}-made" onchange="toggleTrial(${i}, this.value)">
+              <option value="no">No — Suspect At Large</option>
+              <option value="yes">Yes — Arrest Made</option>
+            </select>
+          </div>
+        </div>
+        <div id="trial-block-${i}" style="display:none; margin-top:1rem;">
+          <hr class="separator-mini">
+          <div class="section-title" style="font-size:0.8rem;">TRIAL DETAILS — ${fn} ${ln}</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Court Name</label>
+              <input type="text" id="trl-${i}-court" placeholder="e.g. Session Court Lahore">
+            </div>
+            <div class="form-group">
+              <label>Presiding Judge</label>
+              <input type="text" id="trl-${i}-judge" placeholder="Judge's name">
+            </div>
+            <div class="form-group">
+              <label>Hearing Date</label>
+              <input type="date" id="trl-${i}-date">
+            </div>
+            <div class="form-group">
+              <label>Verdict</label>
+              <select id="trl-${i}-verdict" onchange="toggleSentence(${i}, this.value)">
+                <option value="Pending">Pending</option>
+                <option value="Guilty">Guilty</option>
+                <option value="Not Guilty">Not Guilty</option>
+                <option value="Acquitted">Acquitted</option>
+              </select>
+            </div>
+            <div id="sentence-block-${i}" style="grid-column:span 2; display:none;">
+              <div class="form-group">
+                <label>Sentence Details (Criminal Record)</label>
+                <textarea id="trl-${i}-sentence" placeholder="e.g. 5 years imprisonment, fine of Rs. 100,000..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  arrestSec.innerHTML = arrestHTML;
+  trialSec.innerHTML = '<div class="alert alert-info">Trial details are shown per suspect above after arrest is confirmed.</div>';
+}
+
+function toggleTrial(i, val) {
+  document.getElementById(`trial-block-${i}`).style.display = val === 'yes' ? 'block' : 'none';
+}
+
+function toggleSentence(i, verdict) {
+  document.getElementById(`sentence-block-${i}`).style.display = verdict === 'Guilty' ? 'block' : 'none';
+}
+
+// ── GENERATE REPORT ──────────────────────────────────────────────────────────
+function generateReport() {
+  goStep(7);
+  const firId = 'FIR-' + autoIds.fir;
+  const crimeId = 'CRM-' + autoIds.crime;
+  const caseId = 'CSE-' + autoIds.case;
+  const now = new Date().toLocaleString();
+
+  const crimeType = document.getElementById('crime-type').value || 'N/A';
+  const crimeDate = document.getElementById('crime-date').value || 'N/A';
+  const crimeTime = document.getElementById('crime-time').value || 'N/A';
+  const crimeCity = document.getElementById('crime-city').value || 'N/A';
+  const crimeLocation = document.getElementById('crime-location').value || 'N/A';
+  const crimeDesc = document.getElementById('crime-desc').value || 'N/A';
+  const caseStatus = document.getElementById('case-status').value || 'Open';
+  const firDesc = document.getElementById('fir-desc').value || 'N/A';
+  const firOfficer = document.getElementById('fir-officer').value || 'N/A';
+  const firDate = document.getElementById('fir-date').value || 'N/A';
+
+  const vCount = parseInt([...document.querySelectorAll('#victim-count-grid .count-btn.selected')][0]?.textContent || '0');
+  const wCount = parseInt([...document.querySelectorAll('#witness-count-grid .count-btn.selected')][0]?.textContent || '0');
+  const sCount = parseInt([...document.querySelectorAll('#suspect-count-grid .count-btn.selected')][0]?.textContent || '0');
+  const eCount = parseInt([...document.querySelectorAll('#evidence-count-grid .count-btn.selected')][0]?.textContent || '0');
+
+  let victimsHTML = '';
+  for (let i = 1; i <= vCount; i++) {
+    const fn = document.getElementById(`victim-${i}-fn`)?.value || '—';
+    const ln = document.getElementById(`victim-${i}-ln`)?.value || '';
+    const dob = document.getElementById(`victim-${i}-dob`)?.value || '—';
+    const cnic = document.getElementById(`victim-${i}-cnic`)?.value || '—';
+    const gender = document.getElementById(`victim-${i}-gender`)?.value || '—';
+    victimsHTML += `
+      <div style="margin-bottom:0.8rem; padding:0.6rem; border-left:2px solid rgba(0,229,255,0.3); padding-left:1rem;">
+        <div class="report-row"><span class="report-key">VICTIM ${i} NAME:</span><span class="report-val">${fn} ${ln}</span></div>
+        <div class="report-row"><span class="report-key">DATE OF BIRTH:</span><span class="report-val">${dob}</span></div>
+        <div class="report-row"><span class="report-key">CNIC:</span><span class="report-val">${cnic}</span></div>
+        <div class="report-row"><span class="report-key">GENDER:</span><span class="report-val">${gender}</span></div>
+        <div class="report-row"><span class="report-key">VICTIM ID:</span><span class="report-val"><span class="report-id">VCT-${autoIds.victim + i - 1}</span></span></div>
+      </div>`;
+  }
+  if (vCount === 0) victimsHTML = '<div class="report-row"><span class="report-key">STATUS:</span><span class="report-val" style="color:var(--text-dim)">No victims identified</span></div>';
+
+  let witnessHTML = '';
+  for (let i = 1; i <= wCount; i++) {
+    const fn = document.getElementById(`witness-${i}-fn`)?.value || '—';
+    const ln = document.getElementById(`witness-${i}-ln`)?.value || '';
+    const cred = document.getElementById(`witness-${i}-cred`)?.value || '—';
+    witnessHTML += `
+      <div style="margin-bottom:0.8rem; padding:0.6rem; border-left:2px solid rgba(0,229,255,0.3); padding-left:1rem;">
+        <div class="report-row"><span class="report-key">WITNESS ${i}:</span><span class="report-val">${fn} ${ln}</span></div>
+        <div class="report-row"><span class="report-key">CREDIBILITY:</span><span class="report-val">${cred}</span></div>
+        <div class="report-row"><span class="report-key">WITNESS ID:</span><span class="report-val"><span class="report-id">WIT-${autoIds.witness + i - 1}</span></span></div>
+      </div>`;
+  }
+  if (wCount === 0) witnessHTML = '<div class="report-row"><span class="report-key">STATUS:</span><span class="report-val" style="color:var(--text-dim)">No witnesses identified</span></div>';
+
+  let suspectHTML = '';
+  for (let i = 1; i <= sCount; i++) {
+    const fn = document.getElementById(`suspect-${i}-fn`)?.value || '—';
+    const ln = document.getElementById(`suspect-${i}-ln`)?.value || '';
+    const status = document.getElementById(`suspect-${i}-status`)?.value || '—';
+    const arrMade = document.getElementById(`arr-${i}-made`)?.value === 'yes';
+    const arrDate = document.getElementById(`arr-${i}-date`)?.value || '—';
+    const arrLoc = document.getElementById(`arr-${i}-loc`)?.value || '—';
+    const trlCourt = document.getElementById(`trl-${i}-court`)?.value || '—';
+    const trlJudge = document.getElementById(`trl-${i}-judge`)?.value || '—';
+    const trlDate = document.getElementById(`trl-${i}-date`)?.value || '—';
+    const trlVerdict = document.getElementById(`trl-${i}-verdict`)?.value || 'Pending';
+    const trlSentence = document.getElementById(`trl-${i}-sentence`)?.value || '—';
+
+    suspectHTML += `
+      <div style="margin-bottom:1rem; padding:0.8rem; border-left:2px solid rgba(255,68,68,0.4); padding-left:1rem; background:rgba(255,68,68,0.03);">
+        <div class="report-row"><span class="report-key">SUSPECT ${i}:</span><span class="report-val">${fn} ${ln}</span></div>
+        <div class="report-row"><span class="report-key">STATUS:</span><span class="report-val">${status}</span></div>
+        <div class="report-row"><span class="report-key">SUSPECT ID:</span><span class="report-val"><span class="report-id">SUS-${autoIds.suspect + i - 1}</span></span></div>
+        <div class="report-row"><span class="report-key">ARRESTED:</span><span class="report-val">${arrMade ? '✔ YES — ' + arrDate : '✘ NOT ARRESTED'}</span></div>
+        ${arrMade ? `
+          <div class="report-row"><span class="report-key">ARREST LOCATION:</span><span class="report-val">${arrLoc}</span></div>
+          <div class="report-row"><span class="report-key">COURT:</span><span class="report-val">${trlCourt}</span></div>
+          <div class="report-row"><span class="report-key">JUDGE:</span><span class="report-val">${trlJudge}</span></div>
+          <div class="report-row"><span class="report-key">HEARING DATE:</span><span class="report-val">${trlDate}</span></div>
+          <div class="report-row"><span class="report-key">VERDICT:</span><span class="report-val" style="color:${trlVerdict==='Guilty'?'var(--accent2)':trlVerdict==='Acquitted'?'var(--success)':'var(--accent3)'}">${trlVerdict}</span></div>
+          ${trlVerdict === 'Guilty' ? `<div class="report-row"><span class="report-key">SENTENCE:</span><span class="report-val" style="color:var(--accent2)">${trlSentence}</span></div>` : ''}
+        ` : ''}
+      </div>`;
+  }
+  if (sCount === 0) suspectHTML = '<div class="report-row"><span class="report-key">STATUS:</span><span class="report-val" style="color:var(--text-dim)">No suspects identified</span></div>';
+
+  let evidenceHTML = '';
+  for (let i = 1; i <= eCount; i++) {
+    const etype = document.getElementById(`evd-${i}-type`)?.value || '—';
+    const edate = document.getElementById(`evd-${i}-date`)?.value || '—';
+    const eloc = document.getElementById(`evd-${i}-loc`)?.value || '—';
+    const edesc = document.getElementById(`evd-${i}-desc`)?.value || '—';
+    evidenceHTML += `
+      <div style="margin-bottom:0.6rem; padding:0.6rem; border-left:2px solid rgba(255,215,0,0.3); padding-left:1rem;">
+        <div class="report-row"><span class="report-key">EVIDENCE ${i} ID:</span><span class="report-val"><span class="report-id">EVD-${autoIds.evidence + i - 1}</span></span></div>
+        <div class="report-row"><span class="report-key">TYPE:</span><span class="report-val">${etype}</span></div>
+        <div class="report-row"><span class="report-key">COLLECTED:</span><span class="report-val">${edate} @ ${eloc}</span></div>
+        <div class="report-row"><span class="report-key">DESCRIPTION:</span><span class="report-val">${edesc}</span></div>
+      </div>`;
+  }
+  if (eCount === 0) evidenceHTML = '<div class="report-row"><span class="report-key">STATUS:</span><span class="report-val" style="color:var(--text-dim)">No evidence collected</span></div>';
+
+  document.getElementById('report-output').innerHTML = `
+    <div class="report-header-block">
+      <h1>POLICE INVESTIGATION REPORT</h1>
+      <p>CRIME MANAGEMENT SYSTEM &nbsp;|&nbsp; NUST SEECS &nbsp;|&nbsp; GENERATED: ${now}</p>
+    </div>
+
+    <div class="report-section">
+      <h3>◈ CASE IDENTIFICATION</h3>
+      <div class="report-row"><span class="report-key">CASE ID:</span><span class="report-val"><span class="report-id">${caseId}</span></span></div>
+      <div class="report-row"><span class="report-key">FIR NUMBER:</span><span class="report-val"><span class="report-id">${firId}</span></span></div>
+      <div class="report-row"><span class="report-key">CRIME ID:</span><span class="report-val"><span class="report-id">${crimeId}</span></span></div>
+      <div class="report-row"><span class="report-key">CASE STATUS:</span><span class="report-val" style="color:var(--accent)">${caseStatus}</span></div>
+    </div>
+
+    <div class="report-section">
+      <h3>◈ FIR DETAILS</h3>
+      <div class="report-row"><span class="report-key">DATE FILED:</span><span class="report-val">${firDate}</span></div>
+      <div class="report-row"><span class="report-key">RECORDING OFFICER:</span><span class="report-val">Officer ID ${firOfficer}</span></div>
+      <div class="report-row"><span class="report-key">COMPLAINANT'S ACCOUNT:</span><span class="report-val">${firDesc}</span></div>
+    </div>
+
+    <div class="report-section">
+      <h3>◈ CRIME DETAILS</h3>
+      <div class="report-row"><span class="report-key">CRIME TYPE:</span><span class="report-val" style="color:var(--accent2)">${crimeType}</span></div>
+      <div class="report-row"><span class="report-key">DATE OCCURRED:</span><span class="report-val">${crimeDate}</span></div>
+      <div class="report-row"><span class="report-key">TIME:</span><span class="report-val">${crimeTime}</span></div>
+      <div class="report-row"><span class="report-key">LOCATION:</span><span class="report-val">${crimeLocation}</span></div>
+      <div class="report-row"><span class="report-key">CITY:</span><span class="report-val">${crimeCity}</span></div>
+      <div class="report-row"><span class="report-key">DESCRIPTION:</span><span class="report-val">${crimeDesc}</span></div>
+    </div>
+
+    <div class="report-section">
+      <h3>◈ VICTIMS (${vCount})</h3>
+      ${victimsHTML}
+    </div>
+
+    <div class="report-section">
+      <h3>◈ WITNESSES (${wCount})</h3>
+      ${witnessHTML}
+    </div>
+
+    <div class="report-section">
+      <h3>◈ SUSPECTS, ARRESTS &amp; TRIALS (${sCount})</h3>
+      ${suspectHTML}
+    </div>
+
+    <div class="report-section">
+      <h3>◈ EVIDENCE CATALOGUE (${eCount} items)</h3>
+      ${evidenceHTML}
+    </div>
+
+    <div class="report-section" style="border-color:rgba(255,215,0,0.2); background:rgba(255,215,0,0.02);">
+      <h3 style="color:var(--accent3)">◈ INVESTIGATING OFFICER'S CERTIFICATION</h3>
+      <div class="report-row"><span class="report-key">CERTIFIED BY:</span><span class="report-val">Officer ID ${firOfficer}</span></div>
+      <div class="report-row"><span class="report-key">DATE OF REPORT:</span><span class="report-val">${now}</span></div>
+      <div class="report-row"><span class="report-key">REPORT REF:</span><span class="report-val"><span class="report-id">RPT-${Math.floor(Math.random()*90000+10000)}</span></span></div>
+      <div style="margin-top:1rem; padding-top:1rem; border-top: 1px dashed var(--border);">
+        <p style="color:var(--text-dim); font-size:0.65rem; letter-spacing:1px;">
+          This report is generated by the NUST SEECS Crime Management System and is intended for official law enforcement use only. 
+          All information herein is subject to verification. Unauthorized disclosure is prohibited under applicable laws.
+          Trial records are only included for suspects against whom arrest has been formally recorded.
+          Criminal records are only generated upon completion of trial proceedings.
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+function startNewCase() {
+  showConfirm('Start a new case? All current data will be cleared.', () => {
+    autoIds.fir++; autoIds.crime++; autoIds.case++;
+    document.getElementById('display-fir-id').textContent = 'FIR-' + autoIds.fir;
+    document.getElementById('display-crime-id').textContent = 'CRM-' + autoIds.crime;
+    document.getElementById('display-case-id').textContent = 'CSE-' + autoIds.case;
+    // Clear all text/textarea/select/number inputs within panels (excluding auto-generated)
+    document.querySelectorAll('.panel input[type="text"], .panel input[type="number"], .panel input[type="date"], .panel input[type="datetime-local"], .panel input[type="time"], .panel textarea, .panel select').forEach(el => {
+      if (el.tagName === 'SELECT') el.selectedIndex = 0;
+      else el.value = '';
+    });
+    // Reset count grids to 0
+    ['victim-count-grid','witness-count-grid','suspect-count-grid','evidence-count-grid'].forEach(gId => {
+      const btns = document.querySelectorAll('#' + gId + ' .count-btn');
+      btns.forEach((b,i) => b.classList.toggle('selected', i === 0));
+    });
+    // Clear dynamic form areas
+    ['victim-forms','witness-forms','suspect-forms','evidence-forms'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.innerHTML = '';
+    });
+    // Re-set date defaults
+    const todayVal = new Date().toISOString().split('T')[0];
+    const nowDTVal = new Date().toISOString().slice(0,16);
+    document.getElementById('case-date-opened').value = todayVal;
+    document.getElementById('fir-date').value = nowDTVal;
+    document.getElementById('crime-date').value = todayVal;
+    document.getElementById('display-fir-id').textContent = 'FIR-' + autoIds.fir;
+    document.getElementById('display-crime-id').textContent = 'CRM-' + autoIds.crime;
+    document.getElementById('display-case-id').textContent = 'CSE-' + autoIds.case;
+    // Reset save button
+    const saveBtn = document.getElementById('save-db-btn');
+    if (saveBtn) { saveBtn.textContent = '💾 SAVE TO DATABASE'; saveBtn.disabled = false; }
+    goStep(1);
+    showToast('New case form ready.', 'success');
+  });
+}
+
+// ── PERSON LOOKUP ────────────────────────────────────────────────────────────
+let activeLookupType = 'victim';
+
+// Enter key support for lookup inputs
+['victim-lookup-id','witness-lookup-id','suspect-lookup-id'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') lookupPerson(activeLookupType); });
+});
+document.getElementById('record-suspect-id')?.addEventListener('keydown', e => { if (e.key === 'Enter') lookupCriminalRecord(); });
+
+function setLookupTab(type) {
+  activeLookupType = type;
+  document.querySelectorAll('.lookup-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['victim','witness','suspect'][i] === type);
+  });
+  document.querySelectorAll('.lookup-pane').forEach(p => p.style.display = 'none');
+  document.getElementById('lookup-' + type).style.display = 'block';
+  document.getElementById('lookup-result').innerHTML = '';
+}
+
+function lookupPerson(type) {
+  const idInput = document.getElementById(type + '-lookup-id');
+  const id = parseInt(idInput.value);
+  const result = document.getElementById('lookup-result');
+
+  if (!id) {
+    result.innerHTML = '<div class="alert alert-error">⚠ Please enter a valid ID.</div>';
+    return;
+  }
+
+  result.innerHTML = '<div class="alert alert-info">⏳ Searching database...</div>';
+
+  fetch(`/api/lookup/${type}/${id}`)
+    .then(r => r.json())
+    .then(res => {
+      if (!res.found) {
+        result.innerHTML = `<div class="alert alert-error">⚠ No ${type} found with ID ${id}.</div>`;
+        return;
+      }
+      const data = res.data;
+
+      if (type === 'victim') {
+        result.innerHTML = `
+          <div class="result-card">
+            <div class="result-header">
+              <div>
+                <div class="result-name">${data.name}</div>
+                <div class="result-id">VICTIM ID: VCT-${id}</div>
+              </div>
+              <span class="badge-status status-high">VICTIM</span>
+            </div>
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">DATE OF BIRTH</span><span class="info-val">${data.dob || '—'}</span></div>
+              <div class="info-item"><span class="info-label">CNIC</span><span class="info-val">${data.cnic || '—'}</span></div>
+              <div class="info-item"><span class="info-label">GENDER</span><span class="info-val">${data.gender || '—'}</span></div>
+              <div class="info-item"><span class="info-label">LINKED CASE ID</span><span class="info-val" style="color:var(--accent)">${data.case_id || '—'}</span></div>
+            </div>
+          </div>`;
+      }
+
+      else if (type === 'witness') {
+        const credClass = {'High':'status-high','Medium':'status-medium','Low':'status-low'}[data.credibility] || 'status-medium';
+        result.innerHTML = `
+          <div class="result-card">
+            <div class="result-header">
+              <div>
+                <div class="result-name">${data.name}</div>
+                <div class="result-id">WITNESS ID: WIT-${id}</div>
+              </div>
+              <span class="badge-status ${credClass}">CREDIBILITY: ${data.credibility || '—'}</span>
+            </div>
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">DATE OF BIRTH</span><span class="info-val">${data.dob || '—'}</span></div>
+              <div class="info-item"><span class="info-label">CNIC</span><span class="info-val">${data.cnic || '—'}</span></div>
+              <div class="info-item"><span class="info-label">GENDER</span><span class="info-val">${data.gender || '—'}</span></div>
+              <div class="info-item"><span class="info-label">LINKED CASE ID</span><span class="info-val" style="color:var(--accent)">${data.case_id || '—'}</span></div>
+            </div>
+          </div>`;
+      }
+
+      else if (type === 'suspect') {
+        const statusMap = {'Arrested':'status-arrested','Convicted':'status-convicted','At Large':'status-atlarge','Released':'status-released'};
+        const arrest = data.arrest;
+        const trial = data.trial;
+        result.innerHTML = `
+          <div class="result-card">
+            <div class="result-header">
+              <div>
+                <div class="result-name">${data.name}</div>
+                <div class="result-id">SUSPECT ID: SUS-${id}</div>
+              </div>
+              <span class="badge-status ${statusMap[data.status] || 'status-atlarge'}">${data.status || '—'}</span>
+            </div>
+            <div class="info-grid">
+              <div class="info-item"><span class="info-label">DATE OF BIRTH</span><span class="info-val">${data.dob || '—'}</span></div>
+              <div class="info-item"><span class="info-label">CNIC</span><span class="info-val">${data.cnic || '—'}</span></div>
+              <div class="info-item"><span class="info-label">GENDER</span><span class="info-val">${data.gender || '—'}</span></div>
+              <div class="info-item"><span class="info-label">CURRENT STATUS</span><span class="info-val" style="color:var(--accent2)">${data.status || '—'}</span></div>
+            </div>
+            ${arrest ? `
+              <hr class="separator-mini">
+              <div class="scan-line">ARREST RECORD</div>
+              <div class="info-grid" style="margin-top:0.5rem;">
+                <div class="info-item"><span class="info-label">ARREST ID</span><span class="info-val" style="color:var(--accent3)">ARR-${arrest.id}</span></div>
+                <div class="info-item"><span class="info-label">ARRESTED ON</span><span class="info-val">${arrest.arrested_on || '—'}</span></div>
+                <div class="info-item"><span class="info-label">LOCATION</span><span class="info-val">${arrest.location || '—'}, ${arrest.city || '—'}</span></div>
+                <div class="info-item"><span class="info-label">ARRESTING OFFICER</span><span class="info-val">Officer-${arrest.officer_id || '—'}</span></div>
+              </div>` : `<div class="alert alert-warn" style="margin-top:1rem;">⚠ No arrest record found for this suspect.</div>`}
+            ${trial ? `
+              <hr class="separator-mini">
+              <div class="scan-line">TRIAL RECORD</div>
+              <div class="info-grid" style="margin-top:0.5rem;">
+                <div class="info-item"><span class="info-label">TRIAL ID</span><span class="info-val" style="color:var(--accent3)">TRL-${trial.id}</span></div>
+                <div class="info-item"><span class="info-label">COURT</span><span class="info-val">${trial.court_name || '—'}</span></div>
+                <div class="info-item"><span class="info-label">JUDGE</span><span class="info-val">${trial.judge || '—'}</span></div>
+                <div class="info-item"><span class="info-label">HEARING DATE</span><span class="info-val">${trial.hearing_date || '—'}</span></div>
+                <div class="info-item"><span class="info-label">VERDICT</span><span class="info-val" style="color:${trial.verdict==='Guilty'?'var(--accent2)':trial.verdict==='Acquitted'?'var(--success)':'var(--accent3)'}">${trial.verdict || '—'}</span></div>
+              </div>` : (arrest ? `<div class="alert alert-warn" style="margin-top:1rem;">⚠ Arrest made but no trial record yet.</div>` : '')}
+          </div>`;
+      }
+    })
+    .catch(() => {
+      result.innerHTML = '<div class="alert alert-error">⚠ Network error. Is the server running?</div>';
+    });
+}
+
+// ── CRIMINAL RECORD ──────────────────────────────────────────────────────────
+function lookupCriminalRecord() {
+  const id = parseInt(document.getElementById('record-suspect-id').value);
+  const result = document.getElementById('criminal-record-result');
+
+  if (!id) { result.innerHTML = '<div class="alert alert-error">⚠ Please enter a valid Suspect ID.</div>'; return; }
+
+  result.innerHTML = '<div class="alert alert-info">⏳ Retrieving criminal record...</div>';
+
+  fetch(`/api/criminal-record/${id}`)
+    .then(r => r.json())
+    .then(res => {
+      if (!res.found) {
+        result.innerHTML = `<div class="alert alert-error">⚠ No suspect found with ID ${id}.</div>`;
+        return;
+      }
+      const { suspect, arrest, trial, criminal_record } = res;
+      const statusMap = {'Arrested':'status-arrested','Convicted':'status-convicted','At Large':'status-atlarge','Released':'status-released'};
+
+      if (!arrest) {
+        result.innerHTML = `
+          <div class="result-card">
+            <div class="result-header">
+              <div><div class="result-name">${suspect.name}</div><div class="result-id">SUSPECT ID: SUS-${id}</div></div>
+              <span class="badge-status status-atlarge">${suspect.status || 'Unknown'}</span>
+            </div>
+            <div class="alert alert-warn" style="margin-top:0;">⚠ No arrest record found. Criminal record cannot be generated without a completed trial, and trial requires prior arrest.</div>
+          </div>`;
+        return;
+      }
+
+      if (!trial) {
+        result.innerHTML = `
+          <div class="result-card">
+            <div class="result-header">
+              <div><div class="result-name">${suspect.name}</div><div class="result-id">SUSPECT ID: SUS-${id}</div></div>
+              <span class="badge-status status-arrested">${suspect.status || 'Arrested'}</span>
+            </div>
+            <div class="alert alert-warn" style="margin-top:0;">⚠ Arrest recorded (ARR-${arrest.id}) but trial has not yet taken place. Criminal record will be generated after trial completion.</div>
+          </div>`;
+        return;
+      }
+
+      result.innerHTML = `
+        <div class="result-card">
+          <div class="result-header">
+            <div>
+              <div class="result-name">${suspect.name}</div>
+              <div class="result-id">SUSPECT ID: SUS-${id}</div>
+            </div>
+            <span class="badge-status ${statusMap[suspect.status] || 'status-atlarge'}">${suspect.status || '—'}</span>
+          </div>
+          <div class="info-grid">
+            <div class="info-item"><span class="info-label">FULL NAME</span><span class="info-val">${suspect.name}</span></div>
+            <div class="info-item"><span class="info-label">CNIC</span><span class="info-val">${suspect.cnic || '—'}</span></div>
+            <div class="info-item"><span class="info-label">DATE OF BIRTH</span><span class="info-val">${suspect.dob || '—'}</span></div>
+            <div class="info-item"><span class="info-label">GENDER</span><span class="info-val">${suspect.gender || '—'}</span></div>
+          </div>
+          <div class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-date">STEP 1 — ARREST</div>
+              <div class="timeline-title">ARRESTED — ${arrest.arrested_on || '—'}</div>
+              <div class="info-grid">
+                <div class="info-item"><span class="info-label">ARREST ID</span><span class="info-val" style="color:var(--accent3)">ARR-${arrest.id}</span></div>
+                <div class="info-item"><span class="info-label">LOCATION</span><span class="info-val">${arrest.location || '—'}, ${arrest.city || '—'}</span></div>
+                <div class="info-item"><span class="info-label">CASE ID</span><span class="info-val">${suspect.case_id || '—'}</span></div>
+                <div class="info-item"><span class="info-label">OFFICER</span><span class="info-val">Officer-${arrest.officer_id || '—'}</span></div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-date">STEP 2 — TRIAL</div>
+              <div class="timeline-title">${trial.court_name || '—'} — ${trial.hearing_date || '—'}</div>
+              <div class="info-grid">
+                <div class="info-item"><span class="info-label">TRIAL ID</span><span class="info-val" style="color:var(--accent3)">TRL-${trial.id}</span></div>
+                <div class="info-item"><span class="info-label">PRESIDING JUDGE</span><span class="info-val">${trial.judge || '—'}</span></div>
+                <div class="info-item"><span class="info-label">VERDICT</span><span class="info-val" style="color:${trial.verdict==='Guilty'?'var(--accent2)':trial.verdict==='Acquitted'?'var(--success)':'var(--accent3)'}">${trial.verdict || '—'}</span></div>
+              </div>
+            </div>
+            ${criminal_record ? `
+            <div class="timeline-item" style="border-left:2px solid var(--accent2);">
+              <div class="timeline-date">STEP 3 — CRIMINAL RECORD GENERATED</div>
+              <div class="timeline-title" style="color:var(--accent2)">CRIMINAL CONVICTION ON FILE</div>
+              <div class="info-grid">
+                <div class="info-item"><span class="info-label">RECORD ID</span><span class="info-val" style="color:var(--accent2)">REC-${criminal_record.id}</span></div>
+                <div class="info-item"><span class="info-label">SENTENCE</span><span class="info-val" style="color:var(--accent2)">${criminal_record.sentence || '—'}</span></div>
+              </div>
+            </div>` : `
+            <div class="timeline-item">
+              <div class="timeline-date">STEP 3 — CRIMINAL RECORD</div>
+              <div class="timeline-title" style="color:var(--success)">NO CONVICTION — ${trial.verdict || '—'}</div>
+              <div style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--text-dim);">Trial concluded without criminal conviction. No criminal record generated.</div>
+            </div>`}
+          </div>
+        </div>`;
+    })
+    .catch(() => {
+      result.innerHTML = '<div class="alert alert-error">⚠ Network error. Is the server running?</div>';
+    });
+}
+// ── TOAST SYSTEM ─────────────────────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.style.cssText = 'position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:0.5rem;';
+    document.body.appendChild(container);
+  }
+  const colors = { success: 'var(--success)', error: 'var(--accent2)', info: 'var(--accent)', warn: 'var(--warning)' };
+  const toast = document.createElement('div');
+  toast.style.cssText = `background:var(--surface2);border:1px solid ${colors[type]};color:var(--text-bright);padding:0.75rem 1.25rem;font-family:'Share Tech Mono',monospace;font-size:0.75rem;letter-spacing:1px;border-radius:2px;box-shadow:0 4px 20px rgba(0,0,0,0.5);animation:slideUp 0.2s ease;max-width:320px;`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 3000);
+}
+
+// ── CONFIRM DIALOG ────────────────────────────────────────────────────────────
+function showConfirm(msg, onConfirm) {
+  let overlay = document.getElementById('confirm-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'confirm-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;display:flex;align-items:center;justify-content:center;';
+    overlay.innerHTML = `<div style="background:var(--surface2);border:1px solid var(--border);padding:2rem;max-width:380px;width:90%;font-family:'Rajdhani',sans-serif;">
+      <div id="confirm-msg" style="color:var(--text-bright);font-size:0.95rem;margin-bottom:1.5rem;letter-spacing:0.5px;"></div>
+      <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+        <button id="confirm-no" class="btn btn-ghost" style="padding:0.4rem 1rem;">CANCEL</button>
+        <button id="confirm-yes" class="btn btn-danger" style="padding:0.4rem 1rem;">CONFIRM</button>
+      </div>
+    </div>`;
+    document.body.appendChild(overlay);
+    document.getElementById('confirm-no').onclick = () => overlay.style.display = 'none';
+  }
+  document.getElementById('confirm-msg').textContent = msg;
+  overlay.style.display = 'flex';
+  const yesBtn = document.getElementById('confirm-yes');
+  const newYes = yesBtn.cloneNode(true);
+  yesBtn.parentNode.replaceChild(newYes, yesBtn);
+  newYes.onclick = () => { overlay.style.display = 'none'; onConfirm(); };
+}
+
+// ── SAVE TO DATABASE ─────────────────────────────────────────────────────────
+function saveToDatabase() {
+  const btn = document.getElementById('save-db-btn');
+  if (!btn || btn.disabled) return;
+  btn.textContent = '⏳ SAVING...';
+  btn.disabled = true;
+
+  const vCount = parseInt([...document.querySelectorAll('#victim-count-grid .count-btn.selected')][0]?.textContent || '0');
+  const wCount = parseInt([...document.querySelectorAll('#witness-count-grid .count-btn.selected')][0]?.textContent || '0');
+  const sCount = parseInt([...document.querySelectorAll('#suspect-count-grid .count-btn.selected')][0]?.textContent || '0');
+  const eCount = parseInt([...document.querySelectorAll('#evidence-count-grid .count-btn.selected')][0]?.textContent || '0');
+
+  const victims = [];
+  for (let i = 1; i <= vCount; i++) {
+    victims.push({
+      name: (document.getElementById(`victim-${i}-fn`)?.value || '') + ' ' + (document.getElementById(`victim-${i}-ln`)?.value || ''),
+      dob: document.getElementById(`victim-${i}-dob`)?.value || '',
+      cnic: document.getElementById(`victim-${i}-cnic`)?.value || '',
+      gender: document.getElementById(`victim-${i}-gender`)?.value || ''
+    });
+  }
+
+  const witnesses = [];
+  for (let i = 1; i <= wCount; i++) {
+    witnesses.push({
+      name: (document.getElementById(`witness-${i}-fn`)?.value || '') + ' ' + (document.getElementById(`witness-${i}-ln`)?.value || ''),
+      dob: document.getElementById(`witness-${i}-dob`)?.value || '',
+      cnic: document.getElementById(`witness-${i}-cnic`)?.value || '',
+      gender: document.getElementById(`witness-${i}-gender`)?.value || '',
+      credibility: document.getElementById(`witness-${i}-cred`)?.value || ''
+    });
+  }
+
+  const suspects = [];
+  for (let i = 1; i <= sCount; i++) {
+    suspects.push({
+      name: (document.getElementById(`suspect-${i}-fn`)?.value || '') + ' ' + (document.getElementById(`suspect-${i}-ln`)?.value || ''),
+      dob: document.getElementById(`suspect-${i}-dob`)?.value || '',
+      cnic: document.getElementById(`suspect-${i}-cnic`)?.value || '',
+      gender: document.getElementById(`suspect-${i}-gender`)?.value || '',
+      status: document.getElementById(`suspect-${i}-status`)?.value || ''
+    });
+  }
+
+  const evidence = [];
+  for (let i = 1; i <= eCount; i++) {
+    evidence.push({
+      type: document.getElementById(`evd-${i}-type`)?.value || '',
+      description: document.getElementById(`evd-${i}-desc`)?.value || '',
+      location: document.getElementById(`evd-${i}-loc`)?.value || '',
+      collectedOn: document.getElementById(`evd-${i}-date`)?.value || '',
+      officerId: document.getElementById(`evd-${i}-officer`)?.value || ''
+    });
+  }
+
+  // Collect arrests and trials (one per suspect, in same order)
+  const arrests = [];
+  for (let i = 1; i <= sCount; i++) {
+    const made = document.getElementById(`arr-${i}-made`)?.value === 'yes';
+    const verdict = document.getElementById(`trl-${i}-verdict`)?.value || 'Pending';
+    arrests.push({
+      made,
+      arrestedOn: document.getElementById(`arr-${i}-date`)?.value || '',
+      location: document.getElementById(`arr-${i}-loc`)?.value || '',
+      city: document.getElementById(`arr-${i}-city`)?.value || '',
+      officerId: document.getElementById(`arr-${i}-officer`)?.value || '',
+      trial: made ? {
+        court: document.getElementById(`trl-${i}-court`)?.value || '',
+        judge: document.getElementById(`trl-${i}-judge`)?.value || '',
+        hearingDate: document.getElementById(`trl-${i}-date`)?.value || '',
+        verdict,
+        sentence: verdict === 'Guilty' ? (document.getElementById(`trl-${i}-sentence`)?.value || '') : ''
+      } : null
+    });
+  }
+
+  const payload = {
+    firId: document.getElementById('display-fir-id')?.textContent || '',
+    crimeId: document.getElementById('display-crime-id')?.textContent || '',
+    caseId: document.getElementById('display-case-id')?.textContent || '',
+    crimeType: document.getElementById('crime-type')?.value || '',
+    crimeDate: document.getElementById('crime-date')?.value || '',
+    crimeTime: document.getElementById('crime-time')?.value || '',
+    crimeCity: document.getElementById('crime-city')?.value || '',
+    crimeLocation: document.getElementById('crime-location')?.value || '',
+    crimeDesc: document.getElementById('crime-desc')?.value || '',
+    caseStatus: document.getElementById('case-status')?.value || 'Open',
+    firDesc: document.getElementById('fir-desc')?.value || '',
+    firOfficer: document.getElementById('fir-officer')?.value || '',
+    firDate: document.getElementById('fir-date')?.value || '',
+    victims, witnesses, suspects, evidence, arrests
+  };
+
+  fetch('/api/save-case', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      btn.textContent = '✔ SAVED';
+      showToast('Case saved to database successfully.', 'success');
+      fetchCasesCount();
+    } else {
+      btn.textContent = '💾 SAVE TO DATABASE';
+      btn.disabled = false;
+      showToast('Error: ' + (data.error || 'Unknown error'), 'error');
+    }
+  })
+  .catch(() => {
+    btn.textContent = '💾 SAVE TO DATABASE';
+    btn.disabled = false;
+    showToast('Network error — could not save case.', 'error');
+  });
+}
+
+// ── CASES COUNTER ─────────────────────────────────────────────────────────────
+function fetchCasesCount() {
+  fetch('/api/cases')
+    .then(r => r.json())
+    .then(cases => {
+      const el = document.getElementById('cases-counter');
+      if (el) el.textContent = cases.length + ' CASE' + (cases.length !== 1 ? 'S' : '') + ' ON RECORD';
+    })
+    .catch(() => {});
+}
+fetchCasesCount();
+
+</script>
+</body>
+</html>
